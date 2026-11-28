@@ -1,4 +1,5 @@
 import JAM.BlockImport
+import JAM.Model
 import JAM.Sha512
 import JamTarget.Wire
 import JAM.StateDecode
@@ -12,7 +13,8 @@ The target's state for one connection: the states it holds by header hash (forks
 the parent of a block not always the last block imported), the headers each state's chain retains
 (the ancestor set 𝒜 of GP §11.4.1), and the ring roots it knows.
 
-Block import is jam-lean's Υ (`JAM.importBlock`, GP §4–§5), unchanged.
+Block import is jam-lean's Υ, unchanged: `JAM.importBlockWith` at the session's crypto. With
+`sessionCrypto` (what `serve` uses) that is exactly the closed model `JAM.importBlock` (GP §4–§5).
 
 ## Cryptography
 
@@ -45,12 +47,20 @@ def validatorsOf (p : Params) : Nat := if p.coreCount == 2 then 6 else 1023
     docs/gaps.md; the published vectors and the fuzzer's blocks follow it). -/
 def cryptoReading : JamCrypto.Reading := .vectors
 
-/-- The session's crypto: everything in plain Lean, GP v0.8.1 (Thin VRF and the Draft 35 ring VRF,
-    GP #550), in the reading `cryptoReading`. -/
-def sessionCrypto (srs : JamCrypto.Ring.Srs) (p : Params) : Crypto :=
-  JamCrypto.withSignatures
-    (JamCrypto.Ring.crypto srs (validatorsOf p) oracleCrypto (gp := .v081) (rd := cryptoReading))
-    (gp := .v081) (rd := cryptoReading)
+/-- The session's crypto: jam-lean's closed-model crypto `JAM.crypto` (GP v0.8.1: Ed25519 under
+    ZIP-215, the Thin VRF and the Draft 35 ring VRF, GP #550, in the reading `cryptoReading`).
+    `JAM.crypto_eq_compose` proves it equal (by `rfl`) to the composition the target used before,
+    so with this crypto the session runs exactly the closed model `JAM.importBlock`. -/
+def sessionCrypto (srs : JamCrypto.Ring.Srs) (_p : Params) : Crypto :=
+  JAM.crypto srs
+
+/-- The session's crypto is the composition it replaced, for any validator count. -/
+theorem sessionCrypto_eq (srs : JamCrypto.Ring.Srs) (p : Params) :
+    sessionCrypto srs p =
+      JamCrypto.withSignatures
+        (JamCrypto.Ring.crypto srs (validatorsOf p) oracleCrypto (gp := .v081) (rd := cryptoReading))
+        (gp := .v081) (rd := cryptoReading) :=
+  rfl
 
 /-- A state the target holds: σ after the block with this header, and the headers 𝒜 its chain
     retains (oldest first, ending with this block's header). -/
@@ -137,7 +147,7 @@ def Session.handle (s : Session) (r : Request) : Session × Option Response × L
     | none => (s, some (.error s!"unknown parent {hex H.parent.toList}"), [s!"import slot {H.slot}: unknown parent"])
     | some par =>
       let chain : Chain := { ancestors := par.ancestors }
-      match importBlock s.params s.crypto chain par.state b with
+      match importBlockWith s.params s.crypto chain par.state b with
       | .error err =>
         (s, some (.error (reprStr err)), [s!"import slot {H.slot}: rejected: {reprStr err}"])
       | .ok (σ', _) =>
