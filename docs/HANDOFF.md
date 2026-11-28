@@ -18,7 +18,9 @@ for jam-lean, jam-lean-target and jam (Jamzilla). The former jam-lean parent
   GP changes are logged as "the process follows GP #N", not as bugs. docs/gp-after-0.8.0.md is the
   v0.8.0-era list (all its rows are in v0.8.1).
 - Ed25519 acceptance: ZIP-215 (2026-11-15).
-- All crypto in plain Lean (JamCrypto); crypto in jam-lean stays a parameter, the target supplies it.
+- All crypto in plain Lean (JamCrypto). Since jam-lean #354 (2026-11-28) jam-lean's `JAM.importBlock` is
+  the closed model with JamCrypto's v0.8.1 crypto fixed (`JAM.crypto`); the target's `sessionCrypto` is
+  `JAM.crypto srs`, so `serve` runs exactly the closed model (#58).
 - Ring domain sized by the chain's V (vectors show it; GP silent) for v0.8.0; for v0.8.1 fixed at 2048 per the cited VRF spec Draft 35 §5 (2026-11-25).
 - Refine (GP v0.8.1): erasure code of GP #580, s♣ of GP #583 for a package that exports nothing,
   Refine errors first (GP #568); the bundle is read as the GP bundle encoding B (assumption, asked
