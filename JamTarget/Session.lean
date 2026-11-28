@@ -31,10 +31,10 @@ open JAM
 def oracleCrypto : Crypto :=
   { edVerify := fun _ _ _ => true
     bsVerify := fun _ _ _ _ => true
-    bsOut := Sha512.vrfOutput
+    bsOut := JamCrypto.Bandersnatch.octetOutput
     bsRingRoot := fun _ => []
     bsRingVerify := fun _ _ _ _ => true
-    bsRingOut := Sha512.vrfOutput }
+    bsRingOut := JamCrypto.Bandersnatch.octetOutput }
 
 /-- V, the number of validators: 6 for the tiny chain (the vectors' convention), 1023 for the full
     chain (GP `Cvalcount`). (The GP v0.8.1 ring domain is fixed at 2048, `JamCrypto.Ring.domain081`,
