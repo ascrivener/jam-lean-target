@@ -46,7 +46,7 @@ def getParams : IO Params := do
   let spec := (← IO.getEnv "JAM_FUZZ_SPEC").getD "tiny"
   match paramsOf spec with
   | some p => return p
-  | none => throw (IO.userError s!"JAM_FUZZ_SPEC must be tiny or full, not {spec}")
+  | none => throw (IO.userError s!"JAM_FUZZ_SPEC must be tiny, fuzz or full, not {spec}")
 
 /-- Time `f ()` `n` times (the input read from a ref each time, so nothing is hoisted); the
     minimum in ms and the last result. -/

@@ -96,4 +96,6 @@ Choices the paper and the draft leave open:
   that regeneration too. Adam, 2026-11-25: the v0.8.1 path uses the fixed domain 2048 of the cited
   §5 for every chain, tiny included (`Ring.domain081`, a parameter of `Ring.crypto`), as the
   reading of the cited spec, to be confirmed by 0.8.1 vectors or fuzzer blocks. The v0.8.0 path
-  stays sized by V.
+  stays sized by V. **Superseded 2026-11-30:** the v0.8.1 vectors (jam-test-vectors#117) size the ring
+  by V (6 for tiny, 1023 for full), and the target now uses `JAM.cryptoFor srs (ringDomainOf p)`
+  (see `docs/gaps.md`).

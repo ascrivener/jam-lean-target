@@ -40,6 +40,9 @@ docker run --rm --init --user "$(id -u):$(id -g)" -v /tmp/jam_fuzz:/tmp/jam_fuzz
   -e JAM_FUZZ_SOCK_PATH=/tmp/jam_fuzz/fuzz.sock ghcr.io/ascrivener/jam-lean-target:latest
 ```
 
+`JAM_FUZZ_SPEC` selects the chain: `tiny` (default), `fuzz` (the fuzzing chain of jam-conformance/jam-fuzzing
+issue 215: 85 cores, epochs of 60 slots, 255 genesis validators; jam-lean's `Params.fuzz`) or `full`.
+
 * `docs/gaps.md`: what the model or the protocol cannot do yet.
 * `docs/findings.md`: divergences, with GP references and verdicts.
 * `docs/shadow.md`: shadow mode (`scripts/shadow.py`), following a chain block by block against the model.

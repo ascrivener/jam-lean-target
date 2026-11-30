@@ -14,7 +14,7 @@ Only the `PVM`, `JAM` and `JamCrypto` libraries of jam-lean are used, never `Ser
 package «jam-lean-target» where
   leanOptions := #[⟨`autoImplicit, false⟩]
 
-require «jam-lean» from git "https://github.com/ascrivener/jam-lean" @ "e2c7b865f78027b7661749ef7755c65db248c411"
+require «jam-lean» from git "https://github.com/ascrivener/jam-lean" @ "de9fc64afcac6c9ab4605949f3118048f2285a73"
 
 lean_lib JamTarget
 

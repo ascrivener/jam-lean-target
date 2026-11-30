@@ -38,29 +38,48 @@ def oracleCrypto : Crypto :=
     bsRingVerify := fun _ _ _ _ => true
     bsRingOut := JamCrypto.Bandersnatch.octetOutput }
 
-/-- V, the number of validators: 6 for the tiny chain (the vectors' convention), 1023 for the full
-    chain (GP `Cvalcount`). (The GP v0.8.1 ring domain is fixed at 2048, `JamCrypto.Ring.domain081`,
-    whatever V is.) -/
-def validatorsOf (p : Params) : Nat := if p.coreCount == 2 then 6 else 1023
+/-- V, the genesis number of validators, $3\mathsf{C}$: 6 for the tiny chain (the vectors' convention),
+    255 for the fuzz chain (jam-fuzzing issue 215: "The genesis set has 255 validators (3C)") and
+    1023 for the full chain. -/
+def validatorsOf (p : Params) : Nat := 3 * p.coreCount
+
+/-- The ring VRF's domain for the chain: `JamCrypto.Ring.domainSize V`, the ring sized by the chain's
+    V, as the GP v0.8.1 test vectors do (jam-conformance/jam-test-vectors#117,
+    `stf/safrole/README.md`: ring size 6 for tiny, 1023 for full). That is 512 for the tiny and fuzz
+    chains and 2048 for the full chain. The paper does not fix the ring size (Appendix G defers commit
+    to the VRF spec; see jam-lean's `JAM.cryptoFor`). For the fuzz chain, the issue does not state
+    the ring size; sizing it by its 255 genesis validators is our reading. -/
+def ringDomainOf (p : Params) : Nat := JamCrypto.Ring.domainSize (validatorsOf p)
 
 /-- The reading of the VRF spec's Draft 35 the target uses: its test vectors' (an assumption, see
     docs/gaps.md; the published vectors and the fuzzer's blocks follow it). -/
 def cryptoReading : JamCrypto.Reading := .vectors
 
-/-- The session's crypto: jam-lean's closed-model crypto `JAM.crypto` (GP v0.8.1: Ed25519 under
-    ZIP-215, the Thin VRF and the Draft 35 ring VRF, GP #550, in the reading `cryptoReading`).
-    `JAM.crypto_eq_compose` proves it equal (by `rfl`) to the composition the target used before,
-    so with this crypto the session runs exactly the closed model `JAM.importBlock`. -/
-def sessionCrypto (srs : JamCrypto.Ring.Srs) (_p : Params) : Crypto :=
-  JAM.crypto srs
+/-- The session's crypto: jam-lean's closed-model crypto at the chain's ring domain,
+    `JAM.cryptoFor srs (ringDomainOf p)` (GP v0.8.1: Ed25519 under ZIP-215, the Thin VRF and the
+    Draft 35 ring VRF, GP #550, in the reading `cryptoReading`). On the full chain it is exactly
+    `JAM.crypto srs` (`sessionCrypto_eq_crypto`), so the session runs the closed model `JAM.importBlock`;
+    on the tiny and fuzz chains it differs from `JAM.crypto` only in the ring domain (512). -/
+def sessionCrypto (srs : JamCrypto.Ring.Srs) (p : Params) : Crypto :=
+  JAM.cryptoFor srs (ringDomainOf p)
 
-/-- The session's crypto is the composition it replaced, for any validator count. -/
+/-- The session's crypto is jam-lean's closed-model crypto at the chain's ring domain. -/
 theorem sessionCrypto_eq (srs : JamCrypto.Ring.Srs) (p : Params) :
-    sessionCrypto srs p =
-      JamCrypto.withSignatures
-        (JamCrypto.Ring.crypto srs (validatorsOf p) oracleCrypto (gp := .v081) (rd := cryptoReading))
-        (gp := .v081) (rd := cryptoReading) :=
+    sessionCrypto srs p = JAM.cryptoFor srs (ringDomainOf p) :=
   rfl
+
+/-- On a chain whose ring domain is 2048 (`JamCrypto.Ring.domain081`), the session's crypto is
+    `JAM.crypto`, so the session runs the closed model `JAM.importBlock`. The full chain is one: its
+    1023 validators give the domain 2048 (checked below). -/
+theorem sessionCrypto_eq_crypto (srs : JamCrypto.Ring.Srs) (p : Params)
+    (h : ringDomainOf p = JamCrypto.Ring.domain081) : sessionCrypto srs p = JAM.crypto srs := by
+  rw [sessionCrypto_eq, h, JAM.crypto_eq_cryptoFor]
+
+-- The chains' ring domains: 2048 for full (so `sessionCrypto_eq_crypto` applies), 512 for tiny
+-- (the vectors' ring size 6) and for fuzz (255 validators).
+#guard ringDomainOf Params.full == JamCrypto.Ring.domain081
+#guard ringDomainOf Params.tiny == 512
+#guard ringDomainOf Params.fuzz == 512
 
 /-- A state the target holds: σ after the block with this header, and the headers 𝒜 its chain
     retains (oldest first, ending with this block's header). -/
@@ -91,10 +110,13 @@ structure Session where
 def maxEntries : Nat := 16
 
 /-- The parameters for `JAM_FUZZ_SPEC`. For `tiny`, 𝖫 = 24 as the fuzzer protocol specifies
-    (fuzz-proto README, "Ancestry"); the GP defines only the full chain. -/
+    (fuzz-proto README, "Ancestry"); `fuzz` is jam-lean's `Params.fuzz`, the fuzzing chain of
+    jam-fuzzing issue 215 ("Accept `JAM_FUZZ_SPEC=fuzz` in your target image"); the GP defines only
+    the full chain. -/
 def paramsOf (spec : String) : Option Params :=
   match spec with
   | "tiny" => some { Params.tiny with maxLookupAnchorAge := 24 }
+  | "fuzz" => some Params.fuzz
   | "full" => some Params.full
   | _ => none
 
