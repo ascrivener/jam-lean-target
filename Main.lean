@@ -21,7 +21,7 @@ import JamTarget.Probe
 * `jam-lean-target probe KIND INIT OUTDIR` — the block-level probe KIND (`control`, `f4`, `f4b`, `f6`,
   see `JamTarget.Probe`) on the genesis of the `Initialize` message INIT, written as by `craft`.
 
-`JAM_FUZZ_SPEC` (`tiny` or `full`, default `tiny`) selects the parameters.
+`JAM_FUZZ_SPEC` (`tiny`, `fuzz` or `full`, default `tiny`) selects the parameters.
 -/
 
 open JAM JamTarget
@@ -58,7 +58,7 @@ def getParams : IO Params := do
   let spec := (← IO.getEnv "JAM_FUZZ_SPEC").getD "tiny"
   match paramsOf spec with
   | some p => return p
-  | none => throw (IO.userError s!"JAM_FUZZ_SPEC must be tiny or full, not {spec}")
+  | none => throw (IO.userError s!"JAM_FUZZ_SPEC must be tiny, fuzz or full, not {spec}")
 
 def serve : IO UInt32 := do
   let p ← getParams

@@ -35,7 +35,13 @@ under GP v0.8.0 (the last v0.8.0 target is commit `671f256`).
    * **The 96-octet Thin VRF signature is O ⌢ R ⌢ s.** GP gives 96 octets, the VRF spec encodes
      only R ⌢ s; davxy confirmed O ⌢ R ⌢ s (graypaper#593; spec issue
      davxy/bandersnatch-vrf-spec#30).
-   * **The ring domain is fixed at 2048** for every chain, per Draft 35 §5 (Adam, 2026-11-25).
+   * **The ring domain is sized by the chain's V** (`ringDomainOf`: 512 for tiny and fuzz, 2048 for
+     full), as the GP v0.8.1 test vectors do (jam-conformance/jam-test-vectors#117,
+     `stf/safrole/README.md`: ring size 6 for tiny, 1023 for full). The session uses jam-lean's
+     `JAM.cryptoFor srs (ringDomainOf p)`, which is `JAM.crypto srs` on the full chain
+     (`sessionCrypto_eq_crypto`); on tiny and fuzz it differs from `JAM.crypto` only in the domain (Adam,
+     2026-11-30, option C; this replaces the fixed 2048 of 2026-11-25). The fuzz chain's ring size
+     is not stated by jam-fuzzing issue 215; sizing it by its 255 genesis validators is our reading.
 7. **Suspended until GP 0.8.1 fuzzer data exists** (as jam-lean suspends its v0.8.0 vectors):
    * the recorded 0.8.0 fuzzer sessions (`forks`, `no_forks`) and the shadow driver on them, in CI
      and in the image check: they are GP v0.8.0 chains (H_R, C(13), C(255), assurances, seals);
