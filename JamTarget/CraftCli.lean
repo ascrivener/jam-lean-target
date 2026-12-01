@@ -77,7 +77,7 @@ def craftSession (s0 : Session) (genesis : Header) (σ0 : State) (specs : List B
   let keys := devKeys σ0.active.length
   IO.FS.createDirAll out
   writeBin (out / "00000000_fuzzer_peer_info.bin") fuzzerPeerInfo
-  writeBin (out / "00000000_target_peer_info.bin") (Response.peerInfo (ourInfo supportedFeatures)).encode
+  writeBin (out / "00000000_target_peer_info.bin") (Response.peerInfo (ourInfo ((featureAncestry ||| featureFork) &&& supportedFeatures))).encode
   let kvs := σ0.serializeList
   writeBin (out / "00000001_fuzzer_initialize.bin") (encodeInitialize genesis kvs)
   let (s1, r1, log1) := s0.handle (.initialize genesis kvs [])
