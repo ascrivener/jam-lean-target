@@ -124,8 +124,10 @@ def ourInfo (features : Nat) : PeerInfo :=
   { fuzzVersion := 1, features, jamVersion := { major := 0, minor := 8, patch := 1 },
     appVersion := { major := 0, minor := 1, patch := 0 }, appName := "jam-lean" }
 
-/-- The features the target supports. Ancestry is advertised: headers imported in the session
-    are retained as 𝒜; `Initialize` ancestry items are kept but carry no header. -/
+/-- The features the target supports. Ancestry: headers imported in the session are retained as
+    𝒜; `Initialize` ancestry items are kept but carry no header. The handshake replies with the
+    intersection of these and the fuzzer's features, never a bit the fuzzer did not offer
+    (jam-fuzzing#221: a fuzzer without `feature-refine` rejects a reply carrying 2^2). -/
 def supportedFeatures : Nat := featureAncestry ||| featureFork ||| featureRefine
 
 def Session.noteRoots (s : Session) (σ : State) : Session :=
@@ -149,7 +151,7 @@ def Session.handle (s : Session) (r : Request) : Session × Option Response × L
   match r with
   | .peerInfo p =>
     let f := p.features &&& supportedFeatures
-    ({ s with features := f }, some (.peerInfo (ourInfo supportedFeatures)),
+    ({ s with features := f }, some (.peerInfo (ourInfo f)),
       [s!"peer {p.appName} fuzz v{p.fuzzVersion} features {p.features} jam {p.jamVersion.major}.{p.jamVersion.minor}.{p.jamVersion.patch}"])
   | .initialize h raw anc =>
     if s.initialized then (s, none, ["second Initialize in a session: closing"]) else
